@@ -1,0 +1,31 @@
+# Secrets and local environment
+.env
+
+# Browser profile and extracted extension binaries
+.chrome-profile/
+extensions/
+
+# Recorded videos and runtime outputs
+video/
+videos/
+uploads/
+results.json
+*_results.json
+results*.json
+*.webm
+*.mp4
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# OS / IDE
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

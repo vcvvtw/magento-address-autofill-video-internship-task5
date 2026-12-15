@@ -1,0 +1,15 @@
+.git/
+.gitignore
+.env
+.chrome-profile/
+extensions/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+uploads/
+video/
+videos/
+results*.json
+*_results.json
