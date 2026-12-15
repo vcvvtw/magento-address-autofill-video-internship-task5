@@ -473,6 +473,9 @@ class TestAddressEntryAndVideoCapture(unittest.TestCase):
             page.screencast.show_actions.assert_awaited_once_with(cursor="pointer", duration=600)
             page.screencast.start.assert_awaited_once()
             page.screencast.stop.assert_awaited_once()
+            eval_scripts = [call.args[0] for call in page.evaluate.await_args_list if call.args]
+            self.assertIn(cav._INSTALL_CLICK_RIPPLE_JS, eval_scripts)
+            self.assertIn(cav._REMOVE_CLICK_RIPPLE_JS, eval_scripts)
             mock_upload.assert_called_once()
 
     def test_validate_extension_dir_requires_manifest(self):

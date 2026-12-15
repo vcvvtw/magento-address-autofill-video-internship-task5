@@ -202,6 +202,88 @@ _SCROLL_ADDRESS_FORM_JS = """
 }
 """
 
+_INSTALL_CLICK_RIPPLE_JS = """
+() => {
+  if (window.__qwfvRippleInstalled) return true;
+  const styleId = '__qwfv_ripple_style';
+  const layerId = '__qwfv_ripple_layer';
+
+  let style = document.getElementById(styleId);
+  if (!style) {
+    style = document.createElement('style');
+    style.id = styleId;
+    style.textContent = `
+      @keyframes __qwfv_ripple_anim {
+        0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; border-width: 4px; }
+        50% { opacity: 0.85; border-width: 3px; }
+        100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; border-width: 1px; }
+      }
+      .__qwfv_click_ripple {
+        position: absolute;
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        border: 3px solid #FF9800;
+        background: radial-gradient(circle, rgba(255, 235, 59, 0.6) 0%, rgba(255, 152, 0, 0.25) 60%, rgba(255, 152, 0, 0) 100%);
+        box-shadow: 0 0 14px rgba(255, 152, 0, 0.8), inset 0 0 10px rgba(255, 235, 59, 0.6);
+        pointer-events: none;
+        animation: __qwfv_ripple_anim 480ms cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  let layer = document.getElementById(layerId);
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.id = layerId;
+    layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647;overflow:hidden;';
+    document.documentElement.appendChild(layer);
+  }
+
+  let lastTs = 0;
+  let lastX = -1;
+  let lastY = -1;
+
+  const onMouseDown = (ev) => {
+    const x = ev.clientX;
+    const y = ev.clientY;
+    if (typeof x !== 'number' || typeof y !== 'number' || (x === 0 && y === 0)) return;
+    const now = Date.now();
+    if (now - lastTs < 180 && Math.hypot(x - lastX, y - lastY) < 15) return;
+    lastTs = now;
+    lastX = x;
+    lastY = y;
+
+    const el = document.createElement('div');
+    el.className = '__qwfv_click_ripple';
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    layer.appendChild(el);
+    setTimeout(() => { try { el.remove(); } catch (e) {} }, 500);
+  };
+
+  document.addEventListener('mousedown', onMouseDown, { capture: true, passive: true });
+  window.__qwfvRippleHandler = onMouseDown;
+  window.__qwfvRippleInstalled = true;
+  return true;
+}
+"""
+
+_REMOVE_CLICK_RIPPLE_JS = """
+() => {
+  if (window.__qwfvRippleHandler) {
+    document.removeEventListener('mousedown', window.__qwfvRippleHandler, { capture: true });
+    delete window.__qwfvRippleHandler;
+  }
+  window.__qwfvRippleInstalled = false;
+  const layer = document.getElementById('__qwfv_ripple_layer');
+  if (layer) layer.remove();
+  const style = document.getElementById('__qwfv_ripple_style');
+  if (style) style.remove();
+}
+"""
+
 
 def _clean_text(val: Any) -> str | None:
     if val is None:
@@ -748,12 +830,20 @@ async def _record_checkout_address(
     """Start Screencast only after address form is visible, run entry flow, then stop cleanly."""
     video_path.parent.mkdir(parents=True, exist_ok=True)
     await _prepare_page_for_recording(page)
+    try:
+        await page.evaluate(_INSTALL_CLICK_RIPPLE_JS)
+    except Exception:
+        pass
     await page.screencast.show_actions(cursor="pointer", duration=600)
     await page.screencast.start(path=str(video_path), size={"width": width, "height": height})
     try:
         outcome = await run_address_entry(page, address)
     finally:
         await page.screencast.stop()
+        try:
+            await page.evaluate(_REMOVE_CLICK_RIPPLE_JS)
+        except Exception:
+            pass
     if not video_path.is_file() or video_path.stat().st_size == 0:
         raise RuntimeError(f"Recorded video file was not written: {video_path}")
     return outcome
