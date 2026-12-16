@@ -72,6 +72,17 @@ Important notes:
 - Recorded `.webm` clips saved in `./video/` and uploaded via `POST /upload` to the `videos` table.
 - Updated `companies` columns (`postcode`, `city`, `street`, `house_no`, `status`, `updated_at`).
 - Per-company report written to `results.json` (`company_name`, `status`, `video_path`, `video_url`, `address_source`, `country`, `city_autofilled`, `street_suggested`, `error`).
+- A recorded sample run summary is included in [`sample_results.json`](sample_results.json).
+
+## Sample Run
+
+```text
+Selected 4 company row(s) without video.
+[1/4] rupp-onlineshop.de -> status=ok source=Impressum city_autofilled=False street_suggested=True video_url=http://127.0.0.1:8000/media/rupp-onlineshop_de_6a9c42f3.webm
+[2/4] samenfest.de -> status=ok source=Impressum city_autofilled=True street_suggested=True video_url=http://127.0.0.1:8000/media/samenfest_de_a903c14c.webm
+[3/4] helmexpress.com -> status=address_incomplete source=Impressum city_autofilled=False street_suggested=False video_url=None
+[4/4] demo.mage-os.org -> status=ok source=DB city_autofilled=True street_suggested=True video_url=http://127.0.0.1:8000/media/demo_mage-os_org_d5a067d2.webm
+```
 
 ## Tests
 

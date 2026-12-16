@@ -1,0 +1,52 @@
+[
+  {
+    "company_name": "rupp-onlineshop.de",
+    "status": "ok",
+    "video_path": "video/001_rupp-onlineshop.de.webm",
+    "video_url": "http://127.0.0.1:8000/media/rupp-onlineshop_de_6a9c42f3.webm",
+    "address_source": "Impressum",
+    "country": "Deutschland",
+    "city_autofilled": false,
+    "street_suggested": true,
+    "error": null,
+    "nav_method": "deterministic",
+    "extension_id": "kmbkepcimdpcpdaamejikabbonabbdhk"
+  },
+  {
+    "company_name": "samenfest.de",
+    "status": "ok",
+    "video_path": "video/002_samenfest.de.webm",
+    "video_url": "http://127.0.0.1:8000/media/samenfest_de_a903c14c.webm",
+    "address_source": "Impressum",
+    "country": "Deutschland",
+    "city_autofilled": true,
+    "street_suggested": true,
+    "error": null,
+    "nav_method": "deterministic",
+    "extension_id": "kmbkepcimdpcpdaamejikabbonabbdhk"
+  },
+  {
+    "company_name": "helmexpress.com",
+    "status": "address_incomplete",
+    "video_path": null,
+    "video_url": null,
+    "address_source": "Impressum",
+    "country": null,
+    "city_autofilled": false,
+    "street_suggested": false,
+    "error": "Postal address could not be completed from DB or Impressum"
+  },
+  {
+    "company_name": "demo.mage-os.org",
+    "status": "ok",
+    "video_path": "video/004_demo.mage-os.org.webm",
+    "video_url": "http://127.0.0.1:8000/media/demo_mage-os_org_d5a067d2.webm",
+    "address_source": "DB",
+    "country": "Germany",
+    "city_autofilled": true,
+    "street_suggested": true,
+    "error": null,
+    "nav_method": "deterministic",
+    "extension_id": "kmbkepcimdpcpdaamejikabbonabbdhk"
+  }
+]
