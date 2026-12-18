@@ -86,7 +86,15 @@ _DISMISS_OVERLAY_JS = """
 _FIND_PRODUCT_LINKS_JS = """
 () => {
   const skip = /cart|checkout|login|account|wishlist|compare|impressum|datenschutz|contact|kontakt|agb|blog|faq|newsletter|mailto:|tel:|#/i;
-  const origin = window.location.origin;
+  const baseHost = window.location.hostname.split('.').slice(-2).join('.').toLowerCase();
+  const sameSite = (href) => {
+    try {
+      const u = new URL(href);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+      const h = u.hostname.toLowerCase();
+      return h === baseHost || h.endsWith('.' + baseHost);
+    } catch (e) { return false; }
+  };
   const seen = new Set();
   const out = [];
   const selectors = [
@@ -100,7 +108,7 @@ _FIND_PRODUCT_LINKS_JS = """
   for (const sel of selectors) {
     for (const a of document.querySelectorAll(sel)) {
       const href = a.href || '';
-      if (!href.startsWith(origin) || skip.test(href) || seen.has(href)) continue;
+      if (!sameSite(href) || skip.test(href) || seen.has(href)) continue;
       const rect = a.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) continue;
       seen.add(href);
@@ -164,14 +172,22 @@ _GUEST_CHECKOUT_BUTTON_SELECTORS: tuple[str, ...] = (
 _FIND_CATEGORY_LINKS_JS = """
 () => {
   const skip = /cart|checkout|login|account|wishlist|compare|impressum|datenschutz|contact|kontakt|agb|blog|faq|newsletter|mailto:|tel:|#/i;
-  const origin = window.location.origin;
+  const baseHost = window.location.hostname.split('.').slice(-2).join('.').toLowerCase();
+  const sameSite = (href) => {
+    try {
+      const u = new URL(href);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+      const h = u.hostname.toLowerCase();
+      return (h === baseHost || h.endsWith('.' + baseHost)) && u.pathname !== '/';
+    } catch (e) { return false; }
+  };
   const seen = new Set();
   const out = [];
   const selectors = ['nav a[href]', '.navigation a[href]', '.category-item a[href]', '.categories a[href]'];
   for (const sel of selectors) {
     for (const a of document.querySelectorAll(sel)) {
       const href = a.href || '';
-      if (!href.startsWith(origin) || href === origin + '/' || skip.test(href) || seen.has(href)) continue;
+      if (!sameSite(href) || skip.test(href) || seen.has(href)) continue;
       const rect = a.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) continue;
       seen.add(href);
