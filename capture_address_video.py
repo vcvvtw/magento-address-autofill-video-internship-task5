@@ -48,6 +48,8 @@ _DISMISS_OVERLAY_JS = """
     'alle akzeptieren',
     'alles akzeptieren',
     'alle zulassen',
+    'cookies akzeptieren',
+    'cookies zulassen',
     'accept all',
     'accept all cookies',
     'agree & close',
@@ -576,12 +578,27 @@ async def _advance_to_shipping_form(page: Page, *, allow_cart_links: bool) -> bo
     return False
 
 
+async def _safe_goto(
+    page: Page,
+    url: str,
+    *,
+    commit_timeout: int = 25000,
+    dcl_timeout: int = 15000,
+) -> None:
+    """Navigate with commit + best-effort domcontentloaded so slow head scripts do not abort loaded pages."""
+    await page.goto(url, wait_until="commit", timeout=commit_timeout)
+    try:
+        await page.wait_for_load_state("domcontentloaded", timeout=dcl_timeout)
+    except Exception:
+        await page.wait_for_timeout(1500)
+
+
 async def _try_add_from_product_urls(page: Page, product_urls: list[str]) -> dict[str, Any]:
     cart = task4.normalize_magento_cart({"found": False})
     for prod_url in product_urls:
         if prod_url != page.url:
             try:
-                await page.goto(prod_url, wait_until="domcontentloaded", timeout=30000)
+                await _safe_goto(page, prod_url, commit_timeout=25000, dcl_timeout=15000)
                 await page.wait_for_timeout(2000)
             except Exception:
                 continue
@@ -628,7 +645,7 @@ async def deterministic_reach_checkout(
     Returns (outcome, ext_id, platform, blocker_marker) where outcome is one of:
     'ready', 'blocked_cloudflare', 'platform_mismatch', 'incomplete'.
     """
-    await page.goto(target_url, wait_until="domcontentloaded", timeout=35000)
+    await _safe_goto(page, target_url, commit_timeout=30000, dcl_timeout=15000)
     await page.wait_for_timeout(1500)
 
     signals = await _read_page_signals(page)
@@ -670,7 +687,7 @@ async def deterministic_reach_checkout(
                 cat_urls = []
             for cat_url in (cat_urls or [])[:2]:
                 try:
-                    await page.goto(str(cat_url), wait_until="domcontentloaded", timeout=30000)
+                    await _safe_goto(page, str(cat_url), commit_timeout=25000, dcl_timeout=15000)
                     await page.wait_for_timeout(1500)
                     await _dismiss_overlays(page)
                     cat_products = await page.evaluate(_FIND_PRODUCT_LINKS_JS)
@@ -690,7 +707,7 @@ async def deterministic_reach_checkout(
     origin = f"{parsed.scheme}://{parsed.netloc}"
     checkout_url = urljoin(origin + "/", "checkout/")
     try:
-        await page.goto(checkout_url, wait_until="domcontentloaded", timeout=35000)
+        await _safe_goto(page, checkout_url, commit_timeout=30000, dcl_timeout=15000)
     except Exception:
         pass
 
@@ -797,7 +814,7 @@ async def agent_reach_checkout(
     if best_url and best_url.startswith("http"):
         kept_page = await context.new_page()
         try:
-            await kept_page.goto(best_url, wait_until="domcontentloaded", timeout=30000)
+            await _safe_goto(kept_page, best_url, commit_timeout=25000, dcl_timeout=15000)
             await kept_page.bring_to_front()
             if await _advance_to_shipping_form(kept_page, allow_cart_links=True):
                 return "ready", kept_page, plat or "magento", None
@@ -1037,6 +1054,7 @@ async def run_batch(args: argparse.Namespace) -> list[dict[str, Any]]:
             "--no-first-run",
             "--no-default-browser-check",
             "--disable-blink-features=AutomationControlled",
+            "--disable-quic",
         ]
         if cdp_port is not None:
             launch_args.extend(
